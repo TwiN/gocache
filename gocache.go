@@ -350,15 +350,13 @@ func (cache *Cache) Get(key string) (any, bool) {
 	cache.stats.Hits++
 	if cache.evictionPolicy == LeastRecentlyUsed {
 		entry.Accessed()
-		if cache.head == entry {
-			cache.mutex.Unlock()
-			return entry.Value, true
+		if cache.head != entry {
+			cache.moveExistingEntryToHead(entry)
 		}
-		// Because the eviction policy is LRU, we need to move the entry back to HEAD
-		cache.moveExistingEntryToHead(entry)
 	}
+	value := entry.Value
 	cache.mutex.Unlock()
-	return entry.Value, true
+	return value, true
 }
 
 // GetValue retrieves an entry using the key passed as parameter
