@@ -66,6 +66,29 @@ func TestCache_Get(t *testing.T) {
 	}
 }
 
+func TestCache_GetDuringUpdate(t *testing.T) {
+	for _, policy := range []EvictionPolicy{LeastRecentlyUsed, FirstInFirstOut} {
+		t.Run(string(policy), func(t *testing.T) {
+			cache := NewCache().WithEvictionPolicy(policy)
+			cache.Set("key", 0)
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				for i := 1; i <= 1000; i++ {
+					cache.Set("key", i)
+				}
+			}()
+			for i := 0; i < 1000; i++ {
+				if _, ok := cache.Get("key"); !ok {
+					t.Error("key disappeared during update")
+					break
+				}
+			}
+			<-done
+		})
+	}
+}
+
 func TestCache_GetExpired(t *testing.T) {
 	cache := NewCache()
 	cache.SetWithTTL("key", "value", time.Millisecond)
