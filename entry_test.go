@@ -3,6 +3,7 @@ package gocache
 import (
 	"fmt"
 	"testing"
+	"unsafe"
 )
 
 func TestEntry_SizeInBytes(t *testing.T) {
@@ -66,6 +67,17 @@ func TestEntry_SizeInBytes(t *testing.T) {
 }
 
 func testSizeInBytes(t *testing.T, key string, value any, expectedSize int) {
+	// The table uses 64-bit sizes. Each key and value contributes an
+	// interface header, as does each individually boxed slice element.
+	headers := 2
+	switch items := value.(type) {
+	case []string:
+		headers += len(items)
+	case []any:
+		headers += len(items)
+	}
+	expectedSize += headers * (int(unsafe.Sizeof(any(nil))) - 16)
+
 	t.Run(fmt.Sprintf("%T_%d", value, expectedSize), func(t *testing.T) {
 		if size := (&Entry{Key: key, Value: value}).SizeInBytes(); size != expectedSize {
 			t.Errorf("expected size of entry with key '%v' and value '%v' (%T) to be %d, got %d", key, value, value, expectedSize, size)
