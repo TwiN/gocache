@@ -2,6 +2,7 @@ package gocache
 
 import (
 	"fmt"
+	"math"
 	"math/rand"
 	"strconv"
 	"strings"
@@ -76,7 +77,7 @@ func BenchmarkCache_SetUsingMaxMemoryUsage(b *testing.B) {
 	}
 	for name, value := range values {
 		b.Run(fmt.Sprintf("%s value", name), func(b *testing.B) {
-			cache := NewCache().WithMaxSize(NoMaxSize).WithMaxMemoryUsage(999 * Gigabyte)
+			cache := NewCache().WithMaxSize(NoMaxSize).WithMaxMemoryUsage(math.MaxInt)
 			for n := 0; n < b.N; n++ {
 				cache.Set(strconv.Itoa(n), value)
 			}
